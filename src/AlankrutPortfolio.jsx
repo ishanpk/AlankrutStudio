@@ -61,13 +61,30 @@ function Lightbox({ src, onClose }) {
     };
   }, [onClose]);
   return (
-    <div className="lightbox" onClick={onClose} role="dialog" aria-modal="true">
+    <div className="lightbox" onClick={onClose} role="dialog" aria-modal="true" aria-label="Artwork preview">
       <button type="button" className="lightbox-close" onClick={(e) => { e.stopPropagation(); onClose(); }} aria-label="Close">
-        ×
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>
       <img src={src} alt="Artwork preview" onClick={(e) => e.stopPropagation()} />
+      <p className="lightbox-hint">Tap anywhere to close</p>
     </div>
   );
+}
+
+const CONTACT_ITEMS = [
+  { label: "Email", value: "alankrutbyishija@gmail.com", href: "mailto:alankrutbyishija@gmail.com", icon: "mail" },
+  { label: "Phone", value: "+91 95039 49633", href: "tel:+919503949633", icon: "phone" },
+  { label: "Phone", value: "+91 98222 40412", href: "tel:+919822240412", icon: "phone" },
+  { label: "Address", value: "A4 303, Kumar Samruddhi, Vishrantwadi, Pune 411015", href: "https://maps.google.com/?q=Kumar+Samruddhi+Vishrantwadi+Pune", icon: "map" },
+  { label: "Instagram", value: "@alankrut_by_ishija", href: "https://instagram.com/alankrut_by_ishija", icon: "instagram" },
+];
+
+function ContactIcon({ type }) {
+  const props = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.75, "aria-hidden": true };
+  if (type === "mail") return <svg {...props}><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>;
+  if (type === "phone") return <svg {...props}><path d="M5 4h4l2 5-2 1a11 11 0 005 5l1-2 5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>;
+  if (type === "map") return <svg {...props}><path d="M12 21s7-4.5 7-11a7 7 0 10-14 0c0 6.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>;
+  return <svg {...props}><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="3.5"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>;
 }
 
 const galleryItems = [
@@ -116,9 +133,25 @@ export default function AlankrutPortfolio() {
   const [lightbox, setLightbox] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrollY, setScrollY] = useState(0);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
-    const h = () => setScrollY(window.scrollY);
+    const mq = window.matchMedia("(max-width: 768px)");
+    const onMq = () => setIsMobile(mq.matches);
+    onMq();
+    mq.addEventListener("change", onMq);
+    return () => mq.removeEventListener("change", onMq);
+  }, []);
+
+  useEffect(() => {
+    const h = () => {
+      setScrollY(window.scrollY);
+      const { scrollTop, scrollHeight, clientHeight } = document.documentElement;
+      const max = scrollHeight - clientHeight;
+      setScrollProgress(max > 0 ? (scrollTop / max) * 100 : 0);
+    };
+    h();
     window.addEventListener("scroll", h, { passive: true });
     return () => window.removeEventListener("scroll", h);
   }, []);
@@ -147,14 +180,32 @@ export default function AlankrutPortfolio() {
   };
 
   const filtered = activeCat === "all" ? galleryItems : galleryItems.filter(i => i.cat === activeCat);
+  const sectionLabel = activeSection === "home" ? "Home" : activeSection.charAt(0).toUpperCase() + activeSection.slice(1);
+  const showMobileBar = isMobile && !menuOpen && activeSection !== "contact";
 
   return (
     <div className="page-root" style={{ fontFamily: "\'Cormorant Garamond\', serif", color: "#2c2a25", background: "#faf8f4", minHeight: "100vh", overflowX: "hidden" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Outfit:wght@300;400;500;600&display=swap');
-        * { margin:0; padding:0; box-sizing:border-box; }
-        html { scroll-behavior: smooth; }
-        body { background: #faf8f4; overflow-x: hidden; }
+        :root {
+          --cream: #faf8f4;
+          --sand: #f5f1eb;
+          --ink: #2c2a25;
+          --muted: #6b6560;
+          --accent: #8b7e6a;
+          --line: #e8e3db;
+          --radius-sm: 8px;
+          --radius-md: 12px;
+          --radius-lg: 16px;
+          --shadow-soft: 0 8px 32px rgba(44,42,37,0.06);
+          --shadow-lift: 0 16px 48px rgba(44,42,37,0.1);
+          --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+          --nav-h: calc(64px + env(safe-area-inset-top));
+        }
+        * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+        html { scroll-behavior: smooth; scroll-padding-top: var(--nav-h); }
+        body { background: var(--cream); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+        button, a { touch-action: manipulation; }
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: #faf8f4; }
         ::-webkit-scrollbar-thumb { background: #b5ad9e; border-radius: 3px; }
@@ -185,6 +236,7 @@ export default function AlankrutPortfolio() {
         .gallery-img img { transition: transform 0.6s cubic-bezier(0.22,1,0.36,1); width:100%; height:100%; object-fit:cover; display:block; }
         .gallery-img:hover img { transform: scale(1.05); }
         .gallery-img .overlay { position:absolute; inset:0; background:linear-gradient(transparent 50%,rgba(44,42,37,0.7)); opacity:0; transition:opacity 0.4s; display:flex; align-items:flex-end; padding:16px; }
+        .gallery-img .overlay span { font-family:'Outfit',sans-serif; font-size:13px; color:#faf8f4; font-weight:400; letter-spacing:0.5px; }
         .gallery-img:hover .overlay { opacity:1; }
         .cat-btn { cursor:pointer; padding:8px 20px; border:1px solid #d4cfc7; border-radius:100px; background:transparent; font-family:'Outfit',sans-serif; font-size:13px; font-weight:400; color:#6b6560; transition:all 0.3s; letter-spacing:0.5px; }
         .cat-btn:hover { border-color:#8b7e6a; color:#2c2a25; }
@@ -215,42 +267,129 @@ export default function AlankrutPortfolio() {
         .lightbox { position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.94); display:flex; align-items:center; justify-content:center; cursor:zoom-out; animation:lbIn 0.3s ease; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
         .lightbox img { max-width:min(94vw, 100%); max-height:85vh; object-fit:contain; border-radius:4px; box-shadow:0 20px 80px rgba(0,0,0,0.5); }
         .lightbox-close { position:absolute; top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right)); width:48px; height:48px; border:none; background:rgba(250,248,244,0.15); color:#faf8f4; font-size:28px; line-height:1; border-radius:50%; cursor:pointer; z-index:1; }
-        .mobile-cta { display:none; }
+        .scroll-progress { position:fixed; top:var(--nav-h); left:0; height:2px; background:linear-gradient(90deg, var(--accent), #c4b8a4); z-index:1001; transition:width 0.12s linear; box-shadow:0 0 12px rgba(139,126,106,0.35); }
+        .menu-backdrop { position:fixed; inset:0; top:var(--nav-h); background:rgba(44,42,37,0.35); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); z-index:998; animation:fadeIn 0.35s var(--ease-out); }
+        .nav-section-pill { display:none; font-family:'Outfit',sans-serif; font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--accent); font-weight:500; padding:6px 12px; border:1px solid var(--line); border-radius:100px; background:rgba(250,248,244,0.8); }
+        .eyebrow { font-family:'Outfit',sans-serif; font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--accent); font-weight:500; display:flex; align-items:center; justify-content:center; gap:12px; }
+        .eyebrow::before, .eyebrow::after { content:""; flex:1; max-width:48px; height:1px; background:linear-gradient(90deg, transparent, var(--line)); }
+        .eyebrow::after { background:linear-gradient(90deg, var(--line), transparent); }
+        .eyebrow.left { justify-content:flex-start; }
+        .eyebrow.left::before { display:none; }
+        .hero-logo-wrap { position:relative; display:inline-block; margin-bottom:28px; }
+        .hero-logo-wrap::before { content:""; position:absolute; inset:-12px; border-radius:50%; border:1px solid rgba(139,126,106,0.25); animation:ringPulse 3s var(--ease-out) infinite; }
+        .hero-logo-wrap img { position:relative; z-index:1; }
+        .hero-scroll-cue { display:flex; flex-direction:column; align-items:center; gap:8px; margin-top:8px; }
+        .hero-scroll-cue span { font-family:'Outfit',sans-serif; font-size:10px; letter-spacing:2.5px; text-transform:uppercase; color:var(--accent); opacity:0.85; }
+        .hero-scroll-cue .cue-line { width:1px; height:32px; background:linear-gradient(var(--accent), transparent); animation:scrollCue 2s var(--ease-out) infinite; }
+        .founder-card { box-shadow: var(--shadow-soft); border-left:3px solid var(--accent); }
+        .stat-item { background:var(--cream); border:1px solid var(--line); border-radius:var(--radius-md); padding:20px 12px; box-shadow:var(--shadow-soft); }
+        .services-track-wrap { position:relative; }
+        .services-track { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:24px; }
+        .cat-scroll-wrap { position:relative; margin-bottom:40px; }
+        .cat-scroll-wrap::before, .cat-scroll-wrap::after { content:""; position:absolute; top:0; bottom:8px; width:28px; z-index:2; pointer-events:none; }
+        .cat-scroll-wrap::before { left:0; background:linear-gradient(90deg, var(--sand) 20%, transparent); }
+        .cat-scroll-wrap::after { right:0; background:linear-gradient(270deg, var(--sand) 20%, transparent); }
+        #portfolio .cat-scroll-wrap::before { background:linear-gradient(90deg, #f5f1eb 20%, transparent); }
+        #portfolio .cat-scroll-wrap::after { background:linear-gradient(270deg, #f5f1eb 20%, transparent); }
+        .gallery-count { text-align:center; font-family:'Outfit',sans-serif; font-size:12px; color:var(--muted); margin-top:-24px; margin-bottom:28px; letter-spacing:0.5px; }
+        .gallery-grid-inner { display:contents; }
+        .gallery-grid.is-filtering .gallery-cell { animation:galleryPop 0.45s var(--ease-out) backwards; }
+        .gallery-img { border-radius:var(--radius-md); box-shadow:var(--shadow-soft); transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out); }
+        .gallery-img:active { transform: scale(0.98); }
+        .gallery-img .zoom-badge { position:absolute; top:10px; right:10px; width:28px; height:28px; border-radius:50%; background:rgba(250,248,244,0.92); display:flex; align-items:center; justify-content:center; opacity:0.9; box-shadow:0 2px 8px rgba(0,0,0,0.12); }
+        .img-frame { border-radius:var(--radius-md); overflow:hidden; box-shadow:var(--shadow-lift); }
+        .img-frame img { display:block; width:100%; }
+        .divider-banner { border-radius:0; }
+        .contact-actions { display:flex; flex-direction:column; gap:12px; }
+        .contact-chip { display:flex; align-items:center; gap:14px; padding:16px 18px; background:rgba(250,248,244,0.06); border:1px solid rgba(250,248,244,0.12); border-radius:var(--radius-md); text-decoration:none; color:inherit; transition: background 0.25s, border-color 0.25s, transform 0.2s; }
+        .contact-chip:active { transform:scale(0.98); background:rgba(250,248,244,0.1); border-color:rgba(139,126,106,0.4); }
+        .contact-chip-icon { flex-shrink:0; width:44px; height:44px; border-radius:50%; background:rgba(139,126,106,0.2); color:#e8e3db; display:flex; align-items:center; justify-content:center; }
+        .contact-chip-text { flex:1; min-width:0; }
+        .contact-chip-label { font-family:'Outfit',sans-serif; font-size:10px; letter-spacing:2px; text-transform:uppercase; color:#8b7e6a; font-weight:500; margin-bottom:4px; }
+        .contact-chip-value { font-family:'Outfit',sans-serif; font-size:15px; color:#e8e3db; font-weight:300; line-height:1.4; word-break:break-word; }
+        .contact-list-desktop { display:none; }
+        .lightbox-hint { position:absolute; bottom:max(20px, env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); font-family:'Outfit',sans-serif; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:rgba(250,248,244,0.55); pointer-events:none; }
+        .lightbox-close { display:flex; align-items:center; justify-content:center; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+        .mobile-dock { display:none; }
         body.menu-open { overflow:hidden; }
+        @keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
+        @keyframes ringPulse { 0%, 100% { transform:scale(1); opacity:0.5 } 50% { transform:scale(1.06); opacity:0.9 } }
+        @keyframes scrollCue { 0%, 100% { transform:translateY(0); opacity:0.5 } 50% { transform:translateY(8px); opacity:1 } }
+        @keyframes drawerLink { from { opacity:0; transform:translateX(-12px) } to { opacity:1; transform:translateX(0) } }
+        @keyframes galleryPop { from { opacity:0; transform:scale(0.94) } to { opacity:1; transform:scale(1) } }
+        @keyframes dockUp { from { opacity:0; transform:translateY(100%) } to { opacity:1; transform:translateY(0) } }
         @media (max-width:768px) {
           .hamburger { display:flex; flex-direction:column; align-items:center; justify-content:center; }
           .nav-links.desktop { display:none !important; }
+          .nav-section-pill { display:block; position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap; }
           .nav-links.mobile-drawer { display:none !important; }
-          .nav-links.mobile-drawer.open { display:flex !important; position:fixed; top:64px; left:0; right:0; bottom:0; background:#faf8f4; flex-direction:column; align-items:stretch; padding:24px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); gap:4px; border-bottom:1px solid #e8e3db; z-index:999; overflow-y:auto; }
-          .nav-links.mobile-drawer.open .nav-link { font-size:14px; padding:16px 12px; min-height:48px; display:flex; align-items:center; justify-content:center; border-radius:6px; }
-          .nav-links.mobile-drawer.open .nav-link:active { background:#f0ece4; }
-          .section-grid, .section-grid.stack-mobile { grid-template-columns:1fr !important; gap:32px; }
+          .nav-links.mobile-drawer.open { display:flex !important; position:fixed; top:var(--nav-h); left:0; right:0; bottom:0; background:var(--cream); flex-direction:column; align-items:stretch; padding:20px max(20px, env(safe-area-inset-right)) 40px max(20px, env(safe-area-inset-left)); gap:6px; z-index:999; overflow-y:auto; }
+          .nav-links.mobile-drawer.open .nav-link { font-size:15px; padding:18px 20px; min-height:56px; display:flex; align-items:center; justify-content:space-between; border-radius:var(--radius-md); border:1px solid transparent; letter-spacing:2px; animation: drawerLink 0.5s var(--ease-out) backwards; }
+          .nav-links.mobile-drawer.open .nav-link::after { content:"→"; font-size:14px; opacity:0.35; }
+          .nav-links.mobile-drawer.open .nav-link:nth-child(1) { animation-delay:0.04s; }
+          .nav-links.mobile-drawer.open .nav-link:nth-child(2) { animation-delay:0.08s; }
+          .nav-links.mobile-drawer.open .nav-link:nth-child(3) { animation-delay:0.12s; }
+          .nav-links.mobile-drawer.open .nav-link:nth-child(4) { animation-delay:0.16s; }
+          .nav-links.mobile-drawer.open .nav-link:nth-child(5) { animation-delay:0.2s; }
+          .nav-links.mobile-drawer.open .nav-link.active { background:var(--sand); border-color:var(--line); color:var(--ink); }
+          .nav-links.mobile-drawer.open .nav-link:active { background:#ebe6dc; }
+          .section-grid, .section-grid.stack-mobile { grid-template-columns:1fr !important; gap:36px; }
           .section-grid .img-col { order:-1; }
           .hero-bg-art { display:none; }
-          .divider-banner { height:220px; }
-          .gallery-grid { grid-template-columns:repeat(2, 1fr); gap:10px; }
-          .gallery-img .overlay { opacity:1; background:linear-gradient(transparent 35%, rgba(44,42,37,0.8)); padding:12px; }
-          .gallery-img .overlay span { font-size:11px; line-height:1.3; }
-          .cat-scroll { flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; -webkit-overflow-scrolling:touch; scrollbar-width:none; margin-left:-24px; margin-right:-24px; padding-left:24px; padding-right:24px; margin-bottom:32px; }
+          #home { min-height:100dvh !important; padding-bottom:env(safe-area-inset-bottom); }
+          .hero-logo-wrap img { width:100px !important; height:100px !important; margin-bottom:0 !important; }
+          .divider-banner { height:200px; margin:0 16px; border-radius:var(--radius-lg); width:calc(100% - 32px); }
+          .gallery-grid { grid-template-columns:repeat(2, 1fr); gap:12px; }
+          .gallery-cell:first-child { grid-column:1 / -1; }
+          .gallery-cell:first-child .gallery-img { aspect-ratio:16/10 !important; }
+          .gallery-img { border-radius:var(--radius-md); }
+          .gallery-img .overlay { opacity:1; background:linear-gradient(transparent 30%, rgba(44,42,37,0.82)); padding:14px 12px; }
+          .gallery-img .overlay span { font-size:11px; line-height:1.35; font-weight:400; }
+          .cat-scroll { flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; -webkit-overflow-scrolling:touch; scroll-snap-type:x mandatory; scrollbar-width:none; margin:0; padding:4px 4px 12px; gap:10px; }
           .cat-scroll::-webkit-scrollbar { display:none; }
-          .cat-btn { flex-shrink:0; min-height:44px; padding:10px 18px; font-size:12px; }
-          .service-card { padding:28px 20px; }
-          .founder-card { margin-bottom:28px; }
-          .stats-row { justify-content:space-between; gap:16px; }
-          .stat-item { flex:1; text-align:center; min-width:0; }
-          .stat-item div:first-child { font-size:clamp(28px,8vw,36px) !important; }
-          .btn-primary { width:100%; max-width:320px; }
-          .mobile-cta { display:flex; position:fixed; bottom:0; left:0; right:0; z-index:900; padding:12px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background:linear-gradient(transparent, rgba(250,248,244,0.95) 24%); pointer-events:none; }
-          .mobile-cta button { pointer-events:auto; width:100%; min-height:48px; border:none; background:#2c2a25; color:#faf8f4; font-family:'Outfit',sans-serif; font-size:12px; letter-spacing:2px; text-transform:uppercase; font-weight:500; border-radius:6px; box-shadow:0 4px 24px rgba(44,42,37,0.2); cursor:pointer; }
-          .page-root { padding-bottom:72px; }
-          .contact-link { font-size:16px; line-height:1.5; }
+          .cat-btn { flex-shrink:0; scroll-snap-align:start; min-height:44px; padding:11px 20px; font-size:12px; transition: transform 0.2s, background 0.25s; }
+          .cat-btn:active { transform:scale(0.96); }
+          .services-track { display:flex; flex-wrap:nowrap; overflow-x:auto; gap:16px; padding:4px 4px 20px; -webkit-overflow-scrolling:touch; scroll-snap-type:x mandatory; scrollbar-width:none; }
+          .services-track::-webkit-scrollbar { display:none; }
+          .services-track .service-card { flex:0 0 min(88vw, 320px); scroll-snap-align:center; min-height:220px; }
+          .service-card { padding:28px 22px; border-radius:var(--radius-md); }
+          .founder-card { margin-bottom:28px; padding:28px 22px; }
+          .stats-row { justify-content:stretch; gap:12px; }
+          .stat-item { flex:1; text-align:center; min-width:0; padding:18px 8px; }
+          .stat-item div:first-child { font-size:clamp(26px,7vw,34px) !important; }
+          .btn-primary { width:100%; max-width:100%; border-radius:var(--radius-sm); box-shadow:var(--shadow-soft); }
+          .btn-primary:active { transform:scale(0.98); }
+          .mobile-dock { display:flex; position:fixed; bottom:0; left:0; right:0; z-index:900; padding:10px max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); gap:10px; background:rgba(250,248,244,0.82); backdrop-filter:blur(16px) saturate(1.2); -webkit-backdrop-filter:blur(16px) saturate(1.2); border-top:1px solid rgba(232,227,219,0.9); animation:dockUp 0.5s var(--ease-out); }
+          .mobile-dock button { flex:1; min-height:50px; border-radius:var(--radius-sm); font-family:'Outfit',sans-serif; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; font-weight:500; cursor:pointer; border:none; transition: transform 0.2s; }
+          .mobile-dock button:active { transform:scale(0.97); }
+          .mobile-dock .dock-primary { background:var(--ink); color:var(--cream); box-shadow:0 4px 20px rgba(44,42,37,0.18); }
+          .mobile-dock .dock-secondary { background:transparent; color:var(--ink); border:1px solid var(--line); }
+          .page-root { padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
+          .contact-list-desktop { display:none !important; }
+          .contact-actions { display:flex !important; }
+          .contact-chip-value { font-size:14px; }
+          #contact { padding-bottom:calc(100px + env(safe-area-inset-bottom)) !important; }
+        }
+        @media (min-width:769px) {
+          .contact-actions { display:none !important; }
+          .contact-list-desktop { display:flex !important; flex-direction:column; gap:24px; }
+          .mobile-dock, .menu-backdrop, .scroll-progress, .nav-section-pill { display:none !important; }
+          .hero-scroll-cue { display:none; }
         }
         @media (hover: none) {
-          .gallery-img .overlay { opacity:1; background:linear-gradient(transparent 40%, rgba(44,42,37,0.75)); }
+          .gallery-img .overlay { opacity:1; }
+          .gallery-img:hover img { transform:none; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          *, *::before, *::after { animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; }
+          .hero-logo-wrap::before { animation:none; }
         }
       `}</style>
 
       {lightbox && <Lightbox src={lightbox} onClose={() => setLightbox(null)} />}
+
+      <div className="scroll-progress" style={{ width: `${scrollProgress}%` }} aria-hidden="true" />
+      {menuOpen && <div className="menu-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
 
       {/* NAV */}
       <nav className="site-nav" style={{
@@ -270,6 +409,7 @@ export default function AlankrutPortfolio() {
             <div style={{ fontFamily:"'Outfit',sans-serif", fontSize:9, letterSpacing:3, textTransform:"uppercase", color:"#8b7e6a", fontWeight:500 }}>Studio</div>
           </div>
         </div>
+        <span className="nav-section-pill" aria-live="polite">{sectionLabel}</span>
         <div className="nav-links desktop" style={{ display:"flex", gap:32, alignItems:"center" }}>
           {SECTIONS.map(s => (
             <span key={s} className={`nav-link ${activeSection===s?"active":""}`} onClick={() => scrollTo(s)}>
@@ -291,9 +431,12 @@ export default function AlankrutPortfolio() {
         </div>
       </nav>
 
-      <div className="mobile-cta">
-        <button type="button" onClick={() => scrollTo("portfolio")}>View Portfolio</button>
-      </div>
+      {showMobileBar && (
+        <div className="mobile-dock">
+          <button type="button" className="dock-secondary" onClick={() => scrollTo("contact")}>Contact</button>
+          <button type="button" className="dock-primary" onClick={() => scrollTo("portfolio")}>View Portfolio</button>
+        </div>
+      )}
 
       {/* HERO */}
       <section id="home" className="grain" style={{
@@ -306,7 +449,9 @@ export default function AlankrutPortfolio() {
         </div>
         <div style={{ position:"relative", zIndex:2, textAlign:"center", padding:"0 24px", maxWidth:800 }}>
           <FadeIn>
-            <img src={IMG_LOGO} alt="Alankrut Studio" style={{ width:120, height:120, borderRadius:"50%", marginBottom:32, boxShadow:"0 8px 40px rgba(0,0,0,0.1)" }} />
+            <div className="hero-logo-wrap">
+              <img src={IMG_LOGO} alt="Alankrut Studio" style={{ width:120, height:120, borderRadius:"50%", boxShadow:"0 8px 40px rgba(0,0,0,0.1)" }} />
+            </div>
           </FadeIn>
           <FadeIn delay={0.15}>
             <h1 style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"clamp(42px,7vw,80px)", fontWeight:300, lineHeight:1.1, letterSpacing:"-1px", color:"#2c2a25" }}>
@@ -330,15 +475,16 @@ export default function AlankrutPortfolio() {
             <button type="button" className="btn-primary" onClick={() => scrollTo("portfolio")}>View Portfolio</button>
           </FadeIn>
         </div>
-        <div style={{ position:"absolute", bottom:40, left:"50%", transform:"translateX(-50%)", zIndex:2 }}>
-          <div style={{ width:1, height:40, background:"#8b7e6a", margin:"0 auto", opacity:0.5, animation:"fadeUp 2s ease infinite" }} />
+        <div className="hero-scroll-cue" style={{ position:"absolute", bottom:32, left:"50%", transform:"translateX(-50%)", zIndex:2 }}>
+          <span>Explore</span>
+          <div className="cue-line" />
         </div>
       </section>
 
       {/* ABOUT */}
       <section id="about" style={{ padding:"clamp(80px,12vw,140px) clamp(24px,5vw,80px)", maxWidth:720, margin:"0 auto" }}>
         <FadeIn>
-          <div style={{ fontFamily:"'Outfit',sans-serif", fontSize:11, letterSpacing:3, textTransform:"uppercase", color:"#8b7e6a", fontWeight:500, marginBottom:16, textAlign:"center" }}>About the Studio</div>
+          <div className="eyebrow" style={{ marginBottom:20 }}>About the Studio</div>
           <h2 style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"clamp(32px,4vw,48px)", fontWeight:300, lineHeight:1.2, marginBottom:32, textAlign:"center" }}>
             Elevating Your Home's<br/><span style={{ fontStyle:"italic", fontWeight:600 }}>Interior with Art</span>
           </h2>
@@ -379,7 +525,8 @@ export default function AlankrutPortfolio() {
       <div className="divider-banner">
         <img src={IMG_LIVING_ROOM_FINAL} alt="" style={{
           width:"100%", height:"100%", objectFit:"cover",
-          transform: `translateY(${scrollY * 0.1}px)`, transition:"transform 0.1s linear"
+          transform: isMobile ? "none" : `translateY(${scrollY * 0.1}px)`,
+          transition: isMobile ? "none" : "transform 0.1s linear"
         }} />
         <div style={{ position:"absolute", inset:0, background:"linear-gradient(rgba(250,248,244,0.3), rgba(250,248,244,0.3))" }} />
       </div>
@@ -388,13 +535,14 @@ export default function AlankrutPortfolio() {
       <section id="services" style={{ padding:"clamp(80px,12vw,140px) clamp(24px,5vw,80px)", maxWidth:1200, margin:"0 auto" }}>
         <FadeIn>
           <div style={{ textAlign:"center", marginBottom:64 }}>
-            <div style={{ fontFamily:"'Outfit',sans-serif", fontSize:11, letterSpacing:3, textTransform:"uppercase", color:"#8b7e6a", fontWeight:500, marginBottom:16 }}>What We Offer</div>
+            <div className="eyebrow" style={{ marginBottom:20 }}>What We Offer</div>
             <h2 style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"clamp(32px,4vw,48px)", fontWeight:300, lineHeight:1.2 }}>
               Our <span style={{ fontStyle:"italic", fontWeight:600 }}>Services</span>
             </h2>
           </div>
         </FadeIn>
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(280px, 1fr))", gap:24 }}>
+        <div className="services-track-wrap">
+        <div className="services-track">
           {services.map((s, i) => (
             <FadeIn key={s.num} delay={i * 0.1}>
               <div className="service-card">
@@ -404,6 +552,7 @@ export default function AlankrutPortfolio() {
               </div>
             </FadeIn>
           ))}
+        </div>
         </div>
       </section>
 
@@ -425,8 +574,8 @@ export default function AlankrutPortfolio() {
             </div>
           </FadeIn>
           <FadeIn delay={0.25}>
-            <div className="img-col">
-              <img src={IMG_TEXTURE_WALL_INSTALL} alt="Texture Wall Installation" style={{ width:"100%", borderRadius:6, boxShadow:"0 20px 60px rgba(0,0,0,0.08)" }} />
+            <div className="img-col img-frame">
+              <img src={IMG_TEXTURE_WALL_INSTALL} alt="Texture Wall Installation" />
             </div>
           </FadeIn>
         </div>
@@ -437,30 +586,36 @@ export default function AlankrutPortfolio() {
         <div style={{ maxWidth:1200, margin:"0 auto" }}>
           <FadeIn>
             <div style={{ textAlign:"center", marginBottom:48 }}>
-              <div style={{ fontFamily:"'Outfit',sans-serif", fontSize:11, letterSpacing:3, textTransform:"uppercase", color:"#8b7e6a", fontWeight:500, marginBottom:16 }}>Our Work</div>
+              <div className="eyebrow" style={{ marginBottom:20 }}>Our Work</div>
               <h2 style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"clamp(32px,4vw,48px)", fontWeight:300, lineHeight:1.2 }}>
                 Portfolio <span style={{ fontStyle:"italic", fontWeight:600 }}>Gallery</span>
               </h2>
             </div>
           </FadeIn>
           <FadeIn delay={0.1}>
-            <div className="cat-scroll">
-              {categories.map(c => (
-                <button key={c.id} type="button" className={`cat-btn ${activeCat===c.id?"active":""}`} onClick={() => setActiveCat(c.id)}>{c.label}</button>
-              ))}
+            <div className="cat-scroll-wrap">
+              <div className="cat-scroll">
+                {categories.map(c => (
+                  <button key={c.id} type="button" className={`cat-btn ${activeCat===c.id?"active":""}`} onClick={() => setActiveCat(c.id)}>{c.label}</button>
+                ))}
+              </div>
             </div>
           </FadeIn>
-          <div className="gallery-grid">
+          <p className="gallery-count">{filtered.length} {filtered.length === 1 ? "work" : "works"}</p>
+          <div className={`gallery-grid ${activeCat ? "is-filtering" : ""}`} key={activeCat}>
             {filtered.map((item, i) => (
-              <FadeIn key={item.title + i} delay={i * 0.05}>
+              <div key={item.title + i} className="gallery-cell" style={{ animationDelay: `${Math.min(i * 0.04, 0.4)}s` }}>
                 <div className="gallery-img" onClick={() => setLightbox(item.src)}
                   style={{ aspectRatio: i % 5 === 0 ? "3/4" : i % 3 === 0 ? "4/3" : "1/1" }}>
-                  <img src={item.src} alt={item.title} loading="lazy" />
+                  <img src={item.src} alt={item.title} loading="lazy" decoding="async" />
+                  <span className="zoom-badge" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2c2a25" strokeWidth="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5M11 8v6M8 11h6"/></svg>
+                  </span>
                   <div className="overlay">
-                    <span style={{ fontFamily:"'Outfit',sans-serif", fontSize:13, color:"#faf8f4", fontWeight:400, letterSpacing:0.5 }}>{item.title}</span>
+                    <span>{item.title}</span>
                   </div>
                 </div>
-              </FadeIn>
+              </div>
             ))}
           </div>
         </div>
@@ -470,8 +625,8 @@ export default function AlankrutPortfolio() {
       <section style={{ padding:"clamp(80px,12vw,120px) clamp(24px,5vw,80px)", maxWidth:1200, margin:"0 auto" }}>
         <div className="section-grid stack-mobile">
           <FadeIn>
-            <div className="img-col">
-              <img src={IMG_KEY_HOLDER} alt="Custom Key Holders" style={{ width:"100%", borderRadius:6, boxShadow:"0 20px 60px rgba(0,0,0,0.08)" }} />
+            <div className="img-col img-frame">
+              <img src={IMG_KEY_HOLDER} alt="Custom Key Holders" />
             </div>
           </FadeIn>
           <FadeIn delay={0.2}>
@@ -501,26 +656,31 @@ export default function AlankrutPortfolio() {
                 <p style={{ fontFamily:"'Outfit',sans-serif", fontSize:15, lineHeight:1.8, color:"#b5ad9e", fontWeight:300, marginBottom:40 }}>
                   Looking for art that speaks to your style and transforms your space? Reach out to bring a touch of personalized artistry into your home.
                 </p>
-                <div style={{ display:"flex", flexDirection:"column", gap:24 }}>
-                  {[
-                    { label:"Email", value:"alankrutbyishija@gmail.com", href:"mailto:alankrutbyishija@gmail.com" },
-                    { label:"Phone", value:"+91 95039 49633", href:"tel:+919503949633" },
-                    { label:"Phone", value:"+91 98222 40412", href:"tel:+919822240412" },
-                    { label:"Address", value:"A4 303, Kumar Samruddhi, Vishrantwadi, Pune 411015", href:"https://maps.google.com/?q=Kumar+Samruddhi+Vishrantwadi+Pune" },
-                    { label:"Instagram", value:"@alankrut_by_ishija", href:"https://instagram.com/alankrut_by_ishija" },
-                  ].map(c => (
+                <div className="contact-list-desktop">
+                  {CONTACT_ITEMS.map(c => (
                     <div key={c.label + c.value}>
                       <div style={{ fontFamily:"'Outfit',sans-serif", fontSize:10, letterSpacing:2, textTransform:"uppercase", color:"#8b7e6a", fontWeight:500, marginBottom:4 }}>{c.label}</div>
                       <a className="contact-link" href={c.href} target={c.href.startsWith("http") ? "_blank" : undefined} rel={c.href.startsWith("http") ? "noopener noreferrer" : undefined}>{c.value}</a>
                     </div>
                   ))}
                 </div>
+                <div className="contact-actions">
+                  {CONTACT_ITEMS.map(c => (
+                    <a key={c.label + c.value} className="contact-chip" href={c.href} target={c.href.startsWith("http") ? "_blank" : undefined} rel={c.href.startsWith("http") ? "noopener noreferrer" : undefined}>
+                      <span className="contact-chip-icon"><ContactIcon type={c.icon} /></span>
+                      <span className="contact-chip-text">
+                        <span className="contact-chip-label">{c.label}</span>
+                        <span className="contact-chip-value">{c.value}</span>
+                      </span>
+                    </a>
+                  ))}
+                </div>
               </div>
             </FadeIn>
             <FadeIn delay={0.2}>
-              <div className="img-col" style={{ position:"relative" }}>
-                <img src={IMG_LIVING_ROOM_BLUE} alt="Interior with Artwork" style={{ width:"100%", borderRadius:6, opacity:0.9 }} />
-                <div style={{ position:"absolute", inset:0, borderRadius:6, border:"1px solid rgba(250,248,244,0.1)" }} />
+              <div className="img-col img-frame" style={{ position:"relative" }}>
+                <img src={IMG_LIVING_ROOM_BLUE} alt="Interior with Artwork" style={{ opacity:0.95 }} />
+                <div style={{ position:"absolute", inset:0, borderRadius:"inherit", border:"1px solid rgba(250,248,244,0.1)", pointerEvents:"none" }} />
               </div>
             </FadeIn>
           </div>
