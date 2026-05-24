@@ -1,6 +1,5 @@
 const base = import.meta.env.BASE_URL;
 
-export const IMG_ABOUT_STUDIO = `${base}images/about_studio.jpg`;
 export const IMG_ARTIST_LILY = `${base}images/artist_lily.jpg`;
 export const IMG_BOAT_PAINTING = `${base}images/boat_painting.jpg`;
 export const IMG_KEY_HOLDER = `${base}images/key_holder.jpg`;

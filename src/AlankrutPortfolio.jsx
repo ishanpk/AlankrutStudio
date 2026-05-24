@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from "react";
 import {
-  IMG_ABOUT_STUDIO,
   IMG_ARTIST_LILY,
   IMG_BOAT_PAINTING,
   IMG_KEY_HOLDER,
@@ -53,17 +52,20 @@ function FadeIn({ children, delay = 0, className = "" }) {
 
 function Lightbox({ src, onClose }) {
   useEffect(() => {
+    document.body.style.overflow = "hidden";
     const h = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", h);
+    };
   }, [onClose]);
   return (
-    <div onClick={onClose} style={{
-      position:"fixed",inset:0,zIndex:9999,background:"rgba(0,0,0,0.92)",
-      display:"flex",alignItems:"center",justifyContent:"center",cursor:"zoom-out",
-      animation:"lbIn 0.3s ease"
-    }}>
-      <img src={src} alt="" style={{maxWidth:"90vw",maxHeight:"90vh",objectFit:"contain",borderRadius:4,boxShadow:"0 20px 80px rgba(0,0,0,0.5)"}}/>
+    <div className="lightbox" onClick={onClose} role="dialog" aria-modal="true">
+      <button type="button" className="lightbox-close" onClick={(e) => { e.stopPropagation(); onClose(); }} aria-label="Close">
+        ×
+      </button>
+      <img src={src} alt="Artwork preview" onClick={(e) => e.stopPropagation()} />
     </div>
   );
 }
@@ -122,6 +124,11 @@ export default function AlankrutPortfolio() {
   }, []);
 
   useEffect(() => {
+    document.body.classList.toggle("menu-open", menuOpen);
+    return () => document.body.classList.remove("menu-open");
+  }, [menuOpen]);
+
+  useEffect(() => {
     const obs = new IntersectionObserver((entries) => {
       entries.forEach(e => {
         if (e.isIntersecting) setActiveSection(e.target.id);
@@ -142,7 +149,7 @@ export default function AlankrutPortfolio() {
   const filtered = activeCat === "all" ? galleryItems : galleryItems.filter(i => i.cat === activeCat);
 
   return (
-    <div style={{ fontFamily: "\'Cormorant Garamond\', serif", color: "#2c2a25", background: "#faf8f4", minHeight: "100vh", overflowX: "hidden" }}>
+    <div className="page-root" style={{ fontFamily: "\'Cormorant Garamond\', serif", color: "#2c2a25", background: "#faf8f4", minHeight: "100vh", overflowX: "hidden" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Outfit:wght@300;400;500;600&display=swap');
         * { margin:0; padding:0; box-sizing:border-box; }
@@ -186,25 +193,74 @@ export default function AlankrutPortfolio() {
         .service-card:hover { border-color:#8b7e6a; transform:translateY(-4px); box-shadow:0 20px 60px rgba(139,126,106,0.1); }
         .service-card::before { content:""; position:absolute; top:0; left:0; width:3px; height:0; background:#8b7e6a; transition:height 0.4s; }
         .service-card:hover::before { height:100%; }
-        .hamburger { display:none; cursor:pointer; background:none; border:none; padding:8px; }
+        .hamburger { display:none; cursor:pointer; background:none; border:none; padding:12px; min-width:48px; min-height:48px; -webkit-tap-highlight-color:transparent; }
+        .site-nav { padding-left:max(16px, env(safe-area-inset-left)); padding-right:max(16px, env(safe-area-inset-right)); }
+        .section-grid { display:grid; grid-template-columns:1fr 1fr; gap:clamp(32px,5vw,80px); align-items:center; }
+        .section-grid.stack-mobile { }
+        .founder-card { border:1px solid #e8e3db; border-radius:8px; padding:clamp(24px,4vw,40px); background:linear-gradient(145deg, #fff 0%, #f5f1eb 100%); margin-bottom:32px; }
+        .founder-name { font-family:'Cormorant Garamond',serif; font-size:clamp(28px,5vw,40px); font-weight:600; color:#2c2a25; line-height:1.15; margin-bottom:6px; }
+        .founder-role { font-family:'Outfit',sans-serif; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#8b7e6a; font-weight:500; margin-bottom:20px; }
+        .founder-detail { display:flex; flex-wrap:wrap; gap:12px 24px; margin-top:24px; padding-top:24px; border-top:1px solid #e8e3db; }
+        .founder-tag { font-family:'Outfit',sans-serif; font-size:12px; color:#6b6560; background:#faf8f4; border:1px solid #e8e3db; padding:8px 14px; border-radius:100px; }
+        .stats-row { display:flex; gap:clamp(20px,5vw,40px); flex-wrap:wrap; }
+        .stat-item { min-width:80px; }
+        .gallery-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:16px; }
+        .cat-scroll { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:48px; }
+        .divider-banner { height:400px; overflow:hidden; position:relative; }
+        .hero-bg-art { position:absolute; top:10%; right:5%; width:45%; max-width:600px; opacity:0.18; }
+        .btn-primary { margin-top:40px; padding:14px 40px; border:1px solid #2c2a25; background:transparent; font-family:'Outfit',sans-serif; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#2c2a25; cursor:pointer; border-radius:0; transition:all 0.4s; font-weight:500; min-height:48px; }
+        .btn-primary:hover { background:#2c2a25; color:#faf8f4; }
+        .contact-link { font-family:'Outfit',sans-serif; font-size:15px; color:#e8e3db; font-weight:300; text-decoration:none; display:inline-block; padding:4px 0; word-break:break-word; }
+        .contact-link:active { color:#faf8f4; }
+        .lightbox { position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.94); display:flex; align-items:center; justify-content:center; cursor:zoom-out; animation:lbIn 0.3s ease; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+        .lightbox img { max-width:min(94vw, 100%); max-height:85vh; object-fit:contain; border-radius:4px; box-shadow:0 20px 80px rgba(0,0,0,0.5); }
+        .lightbox-close { position:absolute; top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right)); width:48px; height:48px; border:none; background:rgba(250,248,244,0.15); color:#faf8f4; font-size:28px; line-height:1; border-radius:50%; cursor:pointer; z-index:1; }
+        .mobile-cta { display:none; }
+        body.menu-open { overflow:hidden; }
         @media (max-width:768px) {
-          .hamburger { display:block; }
-          .nav-links { display:none !important; }
-          .nav-links.open { display:flex !important; position:fixed; top:64px; left:0; right:0; background:#faf8f4; flex-direction:column; align-items:center; padding:32px; gap:24px; border-bottom:1px solid #e8e3db; z-index:100; }
+          .hamburger { display:flex; flex-direction:column; align-items:center; justify-content:center; }
+          .nav-links.desktop { display:none !important; }
+          .nav-links.mobile-drawer { display:none !important; }
+          .nav-links.mobile-drawer.open { display:flex !important; position:fixed; top:64px; left:0; right:0; bottom:0; background:#faf8f4; flex-direction:column; align-items:stretch; padding:24px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); gap:4px; border-bottom:1px solid #e8e3db; z-index:999; overflow-y:auto; }
+          .nav-links.mobile-drawer.open .nav-link { font-size:14px; padding:16px 12px; min-height:48px; display:flex; align-items:center; justify-content:center; border-radius:6px; }
+          .nav-links.mobile-drawer.open .nav-link:active { background:#f0ece4; }
+          .section-grid, .section-grid.stack-mobile { grid-template-columns:1fr !important; gap:32px; }
+          .section-grid .img-col { order:-1; }
+          .hero-bg-art { display:none; }
+          .divider-banner { height:220px; }
+          .gallery-grid { grid-template-columns:repeat(2, 1fr); gap:10px; }
+          .gallery-img .overlay { opacity:1; background:linear-gradient(transparent 35%, rgba(44,42,37,0.8)); padding:12px; }
+          .gallery-img .overlay span { font-size:11px; line-height:1.3; }
+          .cat-scroll { flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; -webkit-overflow-scrolling:touch; scrollbar-width:none; margin-left:-24px; margin-right:-24px; padding-left:24px; padding-right:24px; margin-bottom:32px; }
+          .cat-scroll::-webkit-scrollbar { display:none; }
+          .cat-btn { flex-shrink:0; min-height:44px; padding:10px 18px; font-size:12px; }
+          .service-card { padding:28px 20px; }
+          .founder-card { margin-bottom:28px; }
+          .stats-row { justify-content:space-between; gap:16px; }
+          .stat-item { flex:1; text-align:center; min-width:0; }
+          .stat-item div:first-child { font-size:clamp(28px,8vw,36px) !important; }
+          .btn-primary { width:100%; max-width:320px; }
+          .mobile-cta { display:flex; position:fixed; bottom:0; left:0; right:0; z-index:900; padding:12px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background:linear-gradient(transparent, rgba(250,248,244,0.95) 24%); pointer-events:none; }
+          .mobile-cta button { pointer-events:auto; width:100%; min-height:48px; border:none; background:#2c2a25; color:#faf8f4; font-family:'Outfit',sans-serif; font-size:12px; letter-spacing:2px; text-transform:uppercase; font-weight:500; border-radius:6px; box-shadow:0 4px 24px rgba(44,42,37,0.2); cursor:pointer; }
+          .page-root { padding-bottom:72px; }
+          .contact-link { font-size:16px; line-height:1.5; }
+        }
+        @media (hover: none) {
+          .gallery-img .overlay { opacity:1; background:linear-gradient(transparent 40%, rgba(44,42,37,0.75)); }
         }
       `}</style>
 
       {lightbox && <Lightbox src={lightbox} onClose={() => setLightbox(null)} />}
 
       {/* NAV */}
-      <nav style={{
+      <nav className="site-nav" style={{
         position:"fixed", top:0, left:0, right:0, zIndex:1000,
-        background: scrollY > 50 ? "rgba(250,248,244,0.95)" : "transparent",
-        backdropFilter: scrollY > 50 ? "blur(20px)" : "none",
-        borderBottom: scrollY > 50 ? "1px solid #e8e3db" : "1px solid transparent",
+        background: scrollY > 50 || menuOpen ? "rgba(250,248,244,0.98)" : "transparent",
+        backdropFilter: scrollY > 50 || menuOpen ? "blur(20px)" : "none",
+        borderBottom: scrollY > 50 || menuOpen ? "1px solid #e8e3db" : "1px solid transparent",
         transition: "all 0.4s",
-        padding: "0 40px",
-        height: 64,
+        paddingTop: "env(safe-area-inset-top)",
+        height: "calc(64px + env(safe-area-inset-top))",
         display: "flex", alignItems: "center", justifyContent: "space-between"
       }}>
         <div style={{ display:"flex", alignItems:"center", gap:12, cursor:"pointer" }} onClick={() => scrollTo("home")}>
@@ -214,26 +270,30 @@ export default function AlankrutPortfolio() {
             <div style={{ fontFamily:"'Outfit',sans-serif", fontSize:9, letterSpacing:3, textTransform:"uppercase", color:"#8b7e6a", fontWeight:500 }}>Studio</div>
           </div>
         </div>
-        <div className="nav-links" style={{ display:"flex", gap:32, alignItems:"center" }}>
+        <div className="nav-links desktop" style={{ display:"flex", gap:32, alignItems:"center" }}>
           {SECTIONS.map(s => (
             <span key={s} className={`nav-link ${activeSection===s?"active":""}`} onClick={() => scrollTo(s)}>
               {s === "home" ? "Home" : s.charAt(0).toUpperCase()+s.slice(1)}
             </span>
           ))}
         </div>
-        <button className="hamburger" onClick={() => setMenuOpen(!menuOpen)}>
+        <button type="button" className="hamburger" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
           <div style={{width:24,height:2,background:"#2c2a25",transition:"all 0.3s",transform:menuOpen?"rotate(45deg) translateY(4px)":"none"}}/>
           <div style={{width:24,height:2,background:"#2c2a25",margin:"5px 0",opacity:menuOpen?0:1,transition:"all 0.3s"}}/>
           <div style={{width:24,height:2,background:"#2c2a25",transition:"all 0.3s",transform:menuOpen?"rotate(-45deg) translateY(-4px)":"none"}}/>
         </button>
-        <div className={`nav-links ${menuOpen?"open":""}`} style={{ display: menuOpen ? "flex" : undefined }}>
-          {menuOpen && SECTIONS.map(s => (
-            <span key={s} className="nav-link" onClick={() => scrollTo(s)}>
+        <div className={`nav-links mobile-drawer ${menuOpen?"open":""}`}>
+          {SECTIONS.map(s => (
+            <span key={s} className={`nav-link ${activeSection===s?"active":""}`} onClick={() => scrollTo(s)}>
               {s === "home" ? "Home" : s.charAt(0).toUpperCase()+s.slice(1)}
             </span>
           ))}
         </div>
       </nav>
+
+      <div className="mobile-cta">
+        <button type="button" onClick={() => scrollTo("portfolio")}>View Portfolio</button>
+      </div>
 
       {/* HERO */}
       <section id="home" className="grain" style={{
@@ -241,7 +301,7 @@ export default function AlankrutPortfolio() {
         background:"linear-gradient(170deg, #f0ece4 0%, #e8e0d3 40%, #d5cdbf 100%)",
         overflow:"hidden"
       }}>
-        <div style={{ position:"absolute", top:"10%", right:"5%", width:"45%", maxWidth:600, opacity:0.18 }}>
+        <div className="hero-bg-art">
           <img src={IMG_TEXTURE_ART_1} alt="" style={{ width:"100%", borderRadius:12, filter:"saturate(0.3)" }} />
         </div>
         <div style={{ position:"relative", zIndex:2, textAlign:"center", padding:"0 24px", maxWidth:800 }}>
@@ -267,14 +327,7 @@ export default function AlankrutPortfolio() {
             </p>
           </FadeIn>
           <FadeIn delay={0.7}>
-            <button onClick={() => scrollTo("portfolio")} style={{
-              marginTop:40, padding:"14px 40px", border:"1px solid #2c2a25", background:"transparent",
-              fontFamily:"'Outfit',sans-serif", fontSize:12, letterSpacing:2, textTransform:"uppercase",
-              color:"#2c2a25", cursor:"pointer", borderRadius:0, transition:"all 0.4s", fontWeight:500
-            }}
-            onMouseEnter={e => { e.target.style.background="#2c2a25"; e.target.style.color="#faf8f4"; }}
-            onMouseLeave={e => { e.target.style.background="transparent"; e.target.style.color="#2c2a25"; }}
-            >View Portfolio</button>
+            <button type="button" className="btn-primary" onClick={() => scrollTo("portfolio")}>View Portfolio</button>
           </FadeIn>
         </div>
         <div style={{ position:"absolute", bottom:40, left:"50%", transform:"translateX(-50%)", zIndex:2 }}>
@@ -283,41 +336,47 @@ export default function AlankrutPortfolio() {
       </section>
 
       {/* ABOUT */}
-      <section id="about" style={{ padding:"clamp(80px,12vw,140px) clamp(24px,5vw,80px)", maxWidth:1200, margin:"0 auto" }}>
-        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"clamp(32px,5vw,80px)", alignItems:"center" }}>
-          <FadeIn>
-            <div style={{ position:"relative" }}>
-              <img src={IMG_ABOUT_STUDIO} alt="About Alankrut Studio" style={{ width:"100%", borderRadius:6, boxShadow:"0 20px 60px rgba(0,0,0,0.08)" }} />
-              <div style={{ position:"absolute", bottom:-20, right:-20, width:120, height:120, border:"1px solid #d4cfc7", borderRadius:6, zIndex:-1 }} />
+      <section id="about" style={{ padding:"clamp(80px,12vw,140px) clamp(24px,5vw,80px)", maxWidth:720, margin:"0 auto" }}>
+        <FadeIn>
+          <div style={{ fontFamily:"'Outfit',sans-serif", fontSize:11, letterSpacing:3, textTransform:"uppercase", color:"#8b7e6a", fontWeight:500, marginBottom:16, textAlign:"center" }}>About the Studio</div>
+          <h2 style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"clamp(32px,4vw,48px)", fontWeight:300, lineHeight:1.2, marginBottom:32, textAlign:"center" }}>
+            Elevating Your Home's<br/><span style={{ fontStyle:"italic", fontWeight:600 }}>Interior with Art</span>
+          </h2>
+        </FadeIn>
+        <FadeIn delay={0.1}>
+          <div className="founder-card">
+            <div className="founder-name">Girija Joshi</div>
+            <div className="founder-role">Founder &amp; Principal Artist · Alankrut Studio</div>
+            <p style={{ fontFamily:"'Outfit',sans-serif", fontSize:"clamp(15px,2.5vw,16px)", lineHeight:1.85, color:"#6b6560", fontWeight:300, marginBottom:16 }}>
+              Girija Joshi founded Alankrut Studio with a singular vision: to create customized paintings that perfectly complement each home's interior — art that feels personal, not mass-produced.
+            </p>
+            <p style={{ fontFamily:"'Outfit',sans-serif", fontSize:"clamp(15px,2.5vw,16px)", lineHeight:1.85, color:"#6b6560", fontWeight:300, marginBottom:0 }}>
+              An architect by training and artist at heart, Girija brings together spatial understanding and layered texture work — from canvas and mixed media to watercolor and bespoke wall installations — so every piece harmonizes with how you live.
+            </p>
+            <div className="founder-detail">
+              <span className="founder-tag">Pune, India</span>
+              <span className="founder-tag">Texture &amp; Mixed Media</span>
+              <span className="founder-tag">Custom Commissions</span>
             </div>
-          </FadeIn>
-          <FadeIn delay={0.2}>
-            <div>
-              <div style={{ fontFamily:"'Outfit',sans-serif", fontSize:11, letterSpacing:3, textTransform:"uppercase", color:"#8b7e6a", fontWeight:500, marginBottom:16 }}>About the Studio</div>
-              <h2 style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"clamp(32px,4vw,48px)", fontWeight:300, lineHeight:1.2, marginBottom:24 }}>
-                Elevating Your Home's<br/><span style={{ fontStyle:"italic", fontWeight:600 }}>Interior with Art</span>
-              </h2>
-              <p style={{ fontFamily:"'Outfit',sans-serif", fontSize:15, lineHeight:1.8, color:"#6b6560", fontWeight:300, marginBottom:16 }}>
-                Welcome to Alankrut Studio — founded by Ar. Girija two years ago with a singular vision: to create customized paintings that perfectly complement your home's interior.
-              </p>
-              <p style={{ fontFamily:"'Outfit',sans-serif", fontSize:15, lineHeight:1.8, color:"#6b6560", fontWeight:300, marginBottom:24 }}>
-                Many dream of unique, personalized artwork but settle for mass-produced pieces. Our mission is to bridge this gap by crafting texture paintings that enhance your home's aesthetic while fitting comfortably within your budget.
-              </p>
-              <div style={{ display:"flex", gap:40 }}>
-                {[["2+","Years"],["50+","Artworks"],["30+","Happy Homes"]].map(([n,l]) => (
-                  <div key={l}>
-                    <div style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:36, fontWeight:600, color:"#2c2a25" }}>{n}</div>
-                    <div style={{ fontFamily:"'Outfit',sans-serif", fontSize:11, letterSpacing:1.5, textTransform:"uppercase", color:"#8b7e6a", fontWeight:500 }}>{l}</div>
-                  </div>
-                ))}
+          </div>
+        </FadeIn>
+        <FadeIn delay={0.2}>
+          <p style={{ fontFamily:"'Outfit',sans-serif", fontSize:"clamp(15px,2.5vw,16px)", lineHeight:1.85, color:"#6b6560", fontWeight:300, marginBottom:32, textAlign:"center" }}>
+            Many dream of unique artwork but settle for off-the-shelf pieces. Our mission is to bridge that gap — crafting texture paintings and decor that elevate your home's aesthetic while fitting comfortably within your budget.
+          </p>
+          <div className="stats-row" style={{ justifyContent:"center" }}>
+            {[["2+","Years"],["50+","Artworks"],["30+","Happy Homes"]].map(([n,l]) => (
+              <div key={l} className="stat-item">
+                <div style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:36, fontWeight:600, color:"#2c2a25" }}>{n}</div>
+                <div style={{ fontFamily:"'Outfit',sans-serif", fontSize:11, letterSpacing:1.5, textTransform:"uppercase", color:"#8b7e6a", fontWeight:500 }}>{l}</div>
               </div>
-            </div>
-          </FadeIn>
-        </div>
+            ))}
+          </div>
+        </FadeIn>
       </section>
 
       {/* DIVIDER IMAGE */}
-      <div style={{ height:400, overflow:"hidden", position:"relative" }}>
+      <div className="divider-banner">
         <img src={IMG_LIVING_ROOM_FINAL} alt="" style={{
           width:"100%", height:"100%", objectFit:"cover",
           transform: `translateY(${scrollY * 0.1}px)`, transition:"transform 0.1s linear"
@@ -350,7 +409,7 @@ export default function AlankrutPortfolio() {
 
       {/* FEATURED PIECE */}
       <section style={{ padding:"0 clamp(24px,5vw,80px) clamp(80px,12vw,120px)", maxWidth:1200, margin:"0 auto" }}>
-        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"clamp(32px,5vw,80px)", alignItems:"center" }}>
+        <div className="section-grid stack-mobile">
           <FadeIn delay={0.1}>
             <div>
               <div style={{ fontFamily:"'Outfit',sans-serif", fontSize:11, letterSpacing:3, textTransform:"uppercase", color:"#8b7e6a", fontWeight:500, marginBottom:16 }}>Featured</div>
@@ -366,7 +425,9 @@ export default function AlankrutPortfolio() {
             </div>
           </FadeIn>
           <FadeIn delay={0.25}>
-            <img src={IMG_TEXTURE_WALL_INSTALL} alt="Texture Wall Installation" style={{ width:"100%", borderRadius:6, boxShadow:"0 20px 60px rgba(0,0,0,0.08)" }} />
+            <div className="img-col">
+              <img src={IMG_TEXTURE_WALL_INSTALL} alt="Texture Wall Installation" style={{ width:"100%", borderRadius:6, boxShadow:"0 20px 60px rgba(0,0,0,0.08)" }} />
+            </div>
           </FadeIn>
         </div>
       </section>
@@ -383,13 +444,13 @@ export default function AlankrutPortfolio() {
             </div>
           </FadeIn>
           <FadeIn delay={0.1}>
-            <div style={{ display:"flex", flexWrap:"wrap", gap:8, justifyContent:"center", marginBottom:48 }}>
+            <div className="cat-scroll">
               {categories.map(c => (
-                <button key={c.id} className={`cat-btn ${activeCat===c.id?"active":""}`} onClick={() => setActiveCat(c.id)}>{c.label}</button>
+                <button key={c.id} type="button" className={`cat-btn ${activeCat===c.id?"active":""}`} onClick={() => setActiveCat(c.id)}>{c.label}</button>
               ))}
             </div>
           </FadeIn>
-          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(280px, 1fr))", gap:16 }}>
+          <div className="gallery-grid">
             {filtered.map((item, i) => (
               <FadeIn key={item.title + i} delay={i * 0.05}>
                 <div className="gallery-img" onClick={() => setLightbox(item.src)}
@@ -407,9 +468,11 @@ export default function AlankrutPortfolio() {
 
       {/* CUSTOM KEY HOLDERS */}
       <section style={{ padding:"clamp(80px,12vw,120px) clamp(24px,5vw,80px)", maxWidth:1200, margin:"0 auto" }}>
-        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"clamp(32px,5vw,80px)", alignItems:"center" }}>
+        <div className="section-grid stack-mobile">
           <FadeIn>
-            <img src={IMG_KEY_HOLDER} alt="Custom Key Holders" style={{ width:"100%", borderRadius:6, boxShadow:"0 20px 60px rgba(0,0,0,0.08)" }} />
+            <div className="img-col">
+              <img src={IMG_KEY_HOLDER} alt="Custom Key Holders" style={{ width:"100%", borderRadius:6, boxShadow:"0 20px 60px rgba(0,0,0,0.08)" }} />
+            </div>
           </FadeIn>
           <FadeIn delay={0.2}>
             <div>
@@ -428,7 +491,7 @@ export default function AlankrutPortfolio() {
       {/* CONTACT */}
       <section id="contact" style={{ padding:"clamp(80px,12vw,140px) clamp(24px,5vw,80px)", background:"#2c2a25", color:"#faf8f4" }}>
         <div style={{ maxWidth:1200, margin:"0 auto" }}>
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"clamp(40px,6vw,100px)", alignItems:"start" }}>
+          <div className="section-grid stack-mobile">
             <FadeIn>
               <div>
                 <div style={{ fontFamily:"'Outfit',sans-serif", fontSize:11, letterSpacing:3, textTransform:"uppercase", color:"#b5ad9e", fontWeight:500, marginBottom:16 }}>Get in Touch</div>
@@ -440,21 +503,22 @@ export default function AlankrutPortfolio() {
                 </p>
                 <div style={{ display:"flex", flexDirection:"column", gap:24 }}>
                   {[
-                    { label:"Email", value:"alankrutbyishija@gmail.com" },
-                    { label:"Phone", value:"+91 9503949633 / 9822240412" },
-                    { label:"Address", value:"A4 303, Kumar Samruddhi, Vishrantwadi, Pune 411015" },
-                    { label:"Instagram", value:"@alankrut_by_ishija" },
+                    { label:"Email", value:"alankrutbyishija@gmail.com", href:"mailto:alankrutbyishija@gmail.com" },
+                    { label:"Phone", value:"+91 95039 49633", href:"tel:+919503949633" },
+                    { label:"Phone", value:"+91 98222 40412", href:"tel:+919822240412" },
+                    { label:"Address", value:"A4 303, Kumar Samruddhi, Vishrantwadi, Pune 411015", href:"https://maps.google.com/?q=Kumar+Samruddhi+Vishrantwadi+Pune" },
+                    { label:"Instagram", value:"@alankrut_by_ishija", href:"https://instagram.com/alankrut_by_ishija" },
                   ].map(c => (
-                    <div key={c.label}>
+                    <div key={c.label + c.value}>
                       <div style={{ fontFamily:"'Outfit',sans-serif", fontSize:10, letterSpacing:2, textTransform:"uppercase", color:"#8b7e6a", fontWeight:500, marginBottom:4 }}>{c.label}</div>
-                      <div style={{ fontFamily:"'Outfit',sans-serif", fontSize:15, color:"#e8e3db", fontWeight:300 }}>{c.value}</div>
+                      <a className="contact-link" href={c.href} target={c.href.startsWith("http") ? "_blank" : undefined} rel={c.href.startsWith("http") ? "noopener noreferrer" : undefined}>{c.value}</a>
                     </div>
                   ))}
                 </div>
               </div>
             </FadeIn>
             <FadeIn delay={0.2}>
-              <div style={{ position:"relative" }}>
+              <div className="img-col" style={{ position:"relative" }}>
                 <img src={IMG_LIVING_ROOM_BLUE} alt="Interior with Artwork" style={{ width:"100%", borderRadius:6, opacity:0.9 }} />
                 <div style={{ position:"absolute", inset:0, borderRadius:6, border:"1px solid rgba(250,248,244,0.1)" }} />
               </div>
