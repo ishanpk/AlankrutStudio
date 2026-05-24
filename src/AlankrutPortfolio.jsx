@@ -79,6 +79,76 @@ const CONTACT_ITEMS = [
   { label: "Instagram", value: "@alankrut_by_ishija", href: "https://instagram.com/alankrut_by_ishija", icon: "instagram" },
 ];
 
+function useHorizontalScrollIndex(ref, itemCount, enabled) {
+  const [index, setIndex] = useState(0);
+  const [canScrollMore, setCanScrollMore] = useState(true);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !enabled || itemCount <= 1) return;
+
+    const update = () => {
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      setCanScrollMore(maxScroll > 8 && el.scrollLeft < maxScroll - 8);
+      const children = el.children;
+      if (!children.length) return;
+      const scrollCenter = el.scrollLeft + el.clientWidth / 2;
+      let closest = 0;
+      let minDist = Infinity;
+      for (let i = 0; i < children.length; i++) {
+        const child = children[i];
+        const center = child.offsetLeft + child.offsetWidth / 2;
+        const dist = Math.abs(center - scrollCenter);
+        if (dist < minDist) {
+          minDist = dist;
+          closest = i;
+        }
+      }
+      setIndex(closest);
+    };
+
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      el.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [enabled, itemCount]);
+
+  return { index, canScrollMore };
+}
+
+function MobileMenu({ open, activeSection, onClose, onNavigate }) {
+  if (!open) return null;
+  return (
+    <>
+      <div className="menu-backdrop" onClick={onClose} aria-hidden="true" />
+      <aside className="mobile-menu" role="dialog" aria-modal="true" aria-label="Site navigation">
+        <div className="mobile-menu-header">
+          <span className="mobile-menu-title">Menu</span>
+          <button type="button" className="mobile-menu-close" onClick={onClose} aria-label="Close menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <nav className="mobile-menu-nav">
+          {SECTIONS.map(s => (
+            <button
+              key={s}
+              type="button"
+              className={`mobile-menu-link ${activeSection === s ? "active" : ""}`}
+              onClick={() => onNavigate(s)}
+            >
+              <span>{s === "home" ? "Home" : s.charAt(0).toUpperCase() + s.slice(1)}</span>
+              <span className="mobile-menu-arrow" aria-hidden="true">→</span>
+            </button>
+          ))}
+        </nav>
+      </aside>
+    </>
+  );
+}
+
 function ContactIcon({ type }) {
   const props = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.75, "aria-hidden": true };
   if (type === "mail") return <svg {...props}><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>;
@@ -135,6 +205,12 @@ export default function AlankrutPortfolio() {
   const [scrollY, setScrollY] = useState(0);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
+  const servicesTrackRef = useRef(null);
+  const { index: serviceIndex, canScrollMore: servicesCanScroll } = useHorizontalScrollIndex(
+    servicesTrackRef,
+    services.length,
+    isMobile
+  );
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 768px)");
@@ -268,7 +344,18 @@ export default function AlankrutPortfolio() {
         .lightbox img { max-width:min(94vw, 100%); max-height:85vh; object-fit:contain; border-radius:4px; box-shadow:0 20px 80px rgba(0,0,0,0.5); }
         .lightbox-close { position:absolute; top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right)); width:48px; height:48px; border:none; background:rgba(250,248,244,0.15); color:#faf8f4; font-size:28px; line-height:1; border-radius:50%; cursor:pointer; z-index:1; }
         .scroll-progress { position:fixed; top:var(--nav-h); left:0; height:2px; background:linear-gradient(90deg, var(--accent), #c4b8a4); z-index:1001; transition:width 0.12s linear; box-shadow:0 0 12px rgba(139,126,106,0.35); }
-        .menu-backdrop { position:fixed; inset:0; top:var(--nav-h); background:rgba(44,42,37,0.35); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); z-index:998; animation:fadeIn 0.35s var(--ease-out); }
+        .menu-backdrop { position:fixed; inset:0; background:rgba(44,42,37,0.45); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); z-index:1090; animation:fadeIn 0.3s var(--ease-out); }
+        .mobile-menu { position:fixed; top:0; right:0; bottom:0; width:min(100%, 300px); z-index:1100; background:var(--cream); display:flex; flex-direction:column; padding:max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); box-shadow:-8px 0 40px rgba(44,42,37,0.12); animation:menuSlideIn 0.35s var(--ease-out); }
+        .mobile-menu-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; padding-bottom:16px; border-bottom:1px solid var(--line); }
+        .mobile-menu-title { font-family:'Outfit',sans-serif; font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--accent); font-weight:500; }
+        .mobile-menu-close { width:48px; height:48px; border:none; background:var(--sand); border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--ink); }
+        .mobile-menu-close:active { transform:scale(0.95); }
+        .mobile-menu-nav { display:flex; flex-direction:column; gap:8px; flex:1; }
+        .mobile-menu-link { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:56px; padding:0 18px; border:1px solid transparent; border-radius:var(--radius-md); background:transparent; font-family:'Outfit',sans-serif; font-size:14px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); font-weight:500; cursor:pointer; text-align:left; transition: background 0.2s, border-color 0.2s, color 0.2s; }
+        .mobile-menu-link.active { background:var(--sand); border-color:var(--line); color:var(--ink); }
+        .mobile-menu-link:active { background:#ebe6dc; }
+        .mobile-menu-arrow { font-size:14px; opacity:0.35; }
+        .hamburger { position:relative; z-index:1002; }
         .nav-section-pill { display:none; font-family:'Outfit',sans-serif; font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--accent); font-weight:500; padding:6px 12px; border:1px solid var(--line); border-radius:100px; background:rgba(250,248,244,0.8); }
         .eyebrow { font-family:'Outfit',sans-serif; font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--accent); font-weight:500; display:flex; align-items:center; justify-content:center; gap:12px; }
         .eyebrow::before, .eyebrow::after { content:""; flex:1; max-width:48px; height:1px; background:linear-gradient(90deg, transparent, var(--line)); }
@@ -285,12 +372,12 @@ export default function AlankrutPortfolio() {
         .stat-item { background:var(--cream); border:1px solid var(--line); border-radius:var(--radius-md); padding:20px 12px; box-shadow:var(--shadow-soft); }
         .services-track-wrap { position:relative; }
         .services-track { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:24px; }
-        .cat-scroll-wrap { position:relative; margin-bottom:40px; }
-        .cat-scroll-wrap::before, .cat-scroll-wrap::after { content:""; position:absolute; top:0; bottom:8px; width:28px; z-index:2; pointer-events:none; }
-        .cat-scroll-wrap::before { left:0; background:linear-gradient(90deg, var(--sand) 20%, transparent); }
-        .cat-scroll-wrap::after { right:0; background:linear-gradient(270deg, var(--sand) 20%, transparent); }
-        #portfolio .cat-scroll-wrap::before { background:linear-gradient(90deg, #f5f1eb 20%, transparent); }
-        #portfolio .cat-scroll-wrap::after { background:linear-gradient(270deg, #f5f1eb 20%, transparent); }
+        .cat-scroll-wrap { margin-bottom:32px; }
+        .swipe-hint { display:none; align-items:center; justify-content:center; gap:8px; margin-bottom:16px; font-family:'Outfit',sans-serif; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--accent); }
+        .swipe-hint svg { flex-shrink:0; animation:hintNudge 1.5s var(--ease-out) infinite; }
+        .scroll-dots { display:none; justify-content:center; gap:8px; margin-top:16px; }
+        .scroll-dots button { width:8px; height:8px; padding:0; border:none; border-radius:50%; background:var(--line); transition: background 0.3s, transform 0.3s; cursor:pointer; }
+        .scroll-dots button.active { background:var(--accent); transform:scale(1.3); }
         .gallery-count { text-align:center; font-family:'Outfit',sans-serif; font-size:12px; color:var(--muted); margin-top:-24px; margin-bottom:28px; letter-spacing:0.5px; }
         .gallery-grid-inner { display:contents; }
         .gallery-grid.is-filtering .gallery-cell { animation:galleryPop 0.45s var(--ease-out) backwards; }
@@ -318,21 +405,17 @@ export default function AlankrutPortfolio() {
         @keyframes drawerLink { from { opacity:0; transform:translateX(-12px) } to { opacity:1; transform:translateX(0) } }
         @keyframes galleryPop { from { opacity:0; transform:scale(0.94) } to { opacity:1; transform:scale(1) } }
         @keyframes dockUp { from { opacity:0; transform:translateY(100%) } to { opacity:1; transform:translateY(0) } }
+        @keyframes menuSlideIn { from { transform:translateX(100%) } to { transform:translateX(0) } }
+        @keyframes hintNudge { 0%, 100% { transform:translateX(0) } 50% { transform:translateX(5px) } }
         @media (max-width:768px) {
           .hamburger { display:flex; flex-direction:column; align-items:center; justify-content:center; }
           .nav-links.desktop { display:none !important; }
-          .nav-section-pill { display:block; position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap; }
-          .nav-links.mobile-drawer { display:none !important; }
-          .nav-links.mobile-drawer.open { display:flex !important; position:fixed; top:var(--nav-h); left:0; right:0; bottom:0; background:var(--cream); flex-direction:column; align-items:stretch; padding:20px max(20px, env(safe-area-inset-right)) 40px max(20px, env(safe-area-inset-left)); gap:6px; z-index:999; overflow-y:auto; }
-          .nav-links.mobile-drawer.open .nav-link { font-size:15px; padding:18px 20px; min-height:56px; display:flex; align-items:center; justify-content:space-between; border-radius:var(--radius-md); border:1px solid transparent; letter-spacing:2px; animation: drawerLink 0.5s var(--ease-out) backwards; }
-          .nav-links.mobile-drawer.open .nav-link::after { content:"→"; font-size:14px; opacity:0.35; }
-          .nav-links.mobile-drawer.open .nav-link:nth-child(1) { animation-delay:0.04s; }
-          .nav-links.mobile-drawer.open .nav-link:nth-child(2) { animation-delay:0.08s; }
-          .nav-links.mobile-drawer.open .nav-link:nth-child(3) { animation-delay:0.12s; }
-          .nav-links.mobile-drawer.open .nav-link:nth-child(4) { animation-delay:0.16s; }
-          .nav-links.mobile-drawer.open .nav-link:nth-child(5) { animation-delay:0.2s; }
-          .nav-links.mobile-drawer.open .nav-link.active { background:var(--sand); border-color:var(--line); color:var(--ink); }
-          .nav-links.mobile-drawer.open .nav-link:active { background:#ebe6dc; }
+          .nav-section-pill { display:block; position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap; max-width:40%; overflow:hidden; text-overflow:ellipsis; }
+          body.menu-open .nav-section-pill { opacity:0; pointer-events:none; }
+          .swipe-hint { display:flex; }
+          .scroll-dots { display:flex; }
+          .services-heading { margin-bottom:28px !important; }
+          .services-track-wrap { margin:0 -24px; padding:0 24px; }
           .section-grid, .section-grid.stack-mobile { grid-template-columns:1fr !important; gap:36px; }
           .section-grid .img-col { order:-1; }
           .hero-bg-art { display:none; }
@@ -345,13 +428,14 @@ export default function AlankrutPortfolio() {
           .gallery-img { border-radius:var(--radius-md); }
           .gallery-img .overlay { opacity:1; background:linear-gradient(transparent 30%, rgba(44,42,37,0.82)); padding:14px 12px; }
           .gallery-img .overlay span { font-size:11px; line-height:1.35; font-weight:400; }
-          .cat-scroll { flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; -webkit-overflow-scrolling:touch; scroll-snap-type:x mandatory; scrollbar-width:none; margin:0; padding:4px 4px 12px; gap:10px; }
-          .cat-scroll::-webkit-scrollbar { display:none; }
-          .cat-btn { flex-shrink:0; scroll-snap-align:start; min-height:44px; padding:11px 20px; font-size:12px; transition: transform 0.2s, background 0.25s; }
+          .cat-scroll { flex-wrap:wrap; overflow:visible; justify-content:center; padding:0; gap:10px; margin-bottom:0; }
+          .cat-btn { min-height:44px; padding:11px 18px; font-size:12px; }
           .cat-btn:active { transform:scale(0.96); }
-          .services-track { display:flex; flex-wrap:nowrap; overflow-x:auto; gap:16px; padding:4px 4px 20px; -webkit-overflow-scrolling:touch; scroll-snap-type:x mandatory; scrollbar-width:none; }
+          .services-track { display:flex; flex-wrap:nowrap; overflow-x:auto; gap:14px; padding:8px 48px 8px 8px; -webkit-overflow-scrolling:touch; scroll-snap-type:x mandatory; scrollbar-width:none; }
           .services-track::-webkit-scrollbar { display:none; }
-          .services-track .service-card { flex:0 0 min(88vw, 320px); scroll-snap-align:center; min-height:220px; }
+          .services-track .service-card { flex:0 0 82vw; max-width:320px; scroll-snap-align:start; min-height:220px; opacity:1 !important; transform:none !important; }
+          .services-track-wrap::after { content:""; position:absolute; top:40px; right:0; bottom:40px; width:40px; background:linear-gradient(270deg, var(--cream), transparent); pointer-events:none; transition: opacity 0.3s; }
+          .services-track-wrap.hide-fade::after { opacity:0; }
           .service-card { padding:28px 22px; border-radius:var(--radius-md); }
           .founder-card { margin-bottom:28px; padding:28px 22px; }
           .stats-row { justify-content:stretch; gap:12px; }
@@ -373,7 +457,8 @@ export default function AlankrutPortfolio() {
         @media (min-width:769px) {
           .contact-actions { display:none !important; }
           .contact-list-desktop { display:flex !important; flex-direction:column; gap:24px; }
-          .mobile-dock, .menu-backdrop, .scroll-progress, .nav-section-pill { display:none !important; }
+          .mobile-dock, .scroll-progress, .nav-section-pill, .swipe-hint, .scroll-dots { display:none !important; }
+          .services-track-wrap::after { display:none; }
           .hero-scroll-cue { display:none; }
         }
         @media (hover: none) {
@@ -389,7 +474,12 @@ export default function AlankrutPortfolio() {
       {lightbox && <Lightbox src={lightbox} onClose={() => setLightbox(null)} />}
 
       <div className="scroll-progress" style={{ width: `${scrollProgress}%` }} aria-hidden="true" />
-      {menuOpen && <div className="menu-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
+      <MobileMenu
+        open={menuOpen}
+        activeSection={activeSection}
+        onClose={() => setMenuOpen(false)}
+        onNavigate={scrollTo}
+      />
 
       {/* NAV */}
       <nav className="site-nav" style={{
@@ -422,13 +512,6 @@ export default function AlankrutPortfolio() {
           <div style={{width:24,height:2,background:"#2c2a25",margin:"5px 0",opacity:menuOpen?0:1,transition:"all 0.3s"}}/>
           <div style={{width:24,height:2,background:"#2c2a25",transition:"all 0.3s",transform:menuOpen?"rotate(-45deg) translateY(-4px)":"none"}}/>
         </button>
-        <div className={`nav-links mobile-drawer ${menuOpen?"open":""}`}>
-          {SECTIONS.map(s => (
-            <span key={s} className={`nav-link ${activeSection===s?"active":""}`} onClick={() => scrollTo(s)}>
-              {s === "home" ? "Home" : s.charAt(0).toUpperCase()+s.slice(1)}
-            </span>
-          ))}
-        </div>
       </nav>
 
       {showMobileBar && (
@@ -534,25 +617,38 @@ export default function AlankrutPortfolio() {
       {/* SERVICES */}
       <section id="services" style={{ padding:"clamp(80px,12vw,140px) clamp(24px,5vw,80px)", maxWidth:1200, margin:"0 auto" }}>
         <FadeIn>
-          <div style={{ textAlign:"center", marginBottom:64 }}>
+          <div className="services-heading" style={{ textAlign:"center", marginBottom:64 }}>
             <div className="eyebrow" style={{ marginBottom:20 }}>What We Offer</div>
             <h2 style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"clamp(32px,4vw,48px)", fontWeight:300, lineHeight:1.2 }}>
               Our <span style={{ fontStyle:"italic", fontWeight:600 }}>Services</span>
             </h2>
           </div>
         </FadeIn>
-        <div className="services-track-wrap">
-        <div className="services-track">
-          {services.map((s, i) => (
-            <FadeIn key={s.num} delay={i * 0.1}>
-              <div className="service-card">
+        <p className="swipe-hint" aria-hidden={!isMobile}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h12M13 8l4 4-4 4"/></svg>
+          Swipe to see all services
+        </p>
+        <div className={`services-track-wrap ${!servicesCanScroll ? "hide-fade" : ""}`}>
+          <div className="services-track" ref={servicesTrackRef}>
+            {services.map((s) => (
+              <div key={s.num} className="service-card">
                 <div style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:48, fontWeight:300, color:"#e8e3db", lineHeight:1, marginBottom:16 }}>{s.num}</div>
                 <h3 style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:24, fontWeight:600, marginBottom:12 }}>{s.title}</h3>
                 <p style={{ fontFamily:"'Outfit',sans-serif", fontSize:14, lineHeight:1.7, color:"#6b6560", fontWeight:300 }}>{s.desc}</p>
               </div>
-            </FadeIn>
-          ))}
-        </div>
+            ))}
+          </div>
+          <div className="scroll-dots" aria-hidden={!isMobile}>
+            {services.map((s, i) => (
+              <button
+                key={s.num}
+                type="button"
+                className={serviceIndex === i ? "active" : ""}
+                aria-label={`Go to service ${i + 1}: ${s.title}`}
+                onClick={() => servicesTrackRef.current?.children[i]?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" })}
+              />
+            ))}
+          </div>
         </div>
       </section>
 
