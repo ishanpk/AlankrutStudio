@@ -2,6 +2,8 @@
 
 Portfolio website for **Alankrut Studio** — bespoke texture paintings and customized artwork for your home. Founded by Ar. Girija in Pune, India.
 
+**Live site:** https://ishanpk.github.io/AlankrutStudio/
+
 ## Run locally
 
 ```bash
@@ -9,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173).
+Open [http://localhost:5173/AlankrutStudio/](http://localhost:5173/AlankrutStudio/).
 
 ## Build for production
 
@@ -24,6 +26,6 @@ npm run preview
 - `src/images.js` — image path constants
 - `public/images/` — portfolio photographs and artwork
 
-## Deploy
+## GitHub Pages
 
-The `dist` folder after `npm run build` can be deployed to GitHub Pages, Vercel, Netlify, or any static host.
+Pushes to `main` automatically deploy via GitHub Actions. In the repo settings, ensure **Pages → Build and deployment → Source** is set to **GitHub Actions**.
